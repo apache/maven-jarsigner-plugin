@@ -20,6 +20,7 @@ package org.apache.maven.plugins.jarsigner;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -41,13 +42,11 @@ import org.apache.maven.settings.Settings;
 import org.apache.maven.shared.jarsigner.JarSigner;
 import org.apache.maven.shared.jarsigner.JarSignerRequest;
 import org.apache.maven.shared.jarsigner.JarSignerUtil;
-import org.apache.maven.shared.utils.ReaderFactory;
-import org.apache.maven.shared.utils.StringUtils;
 import org.apache.maven.shared.utils.cli.Commandline;
 import org.apache.maven.shared.utils.cli.javatool.JavaToolException;
-import org.apache.maven.shared.utils.io.FileUtils;
 import org.apache.maven.toolchain.Toolchain;
 import org.apache.maven.toolchain.ToolchainManager;
+import org.codehaus.plexus.util.FileUtils;
 import org.sonatype.plexus.components.sec.dispatcher.SecDispatcher;
 import org.sonatype.plexus.components.sec.dispatcher.SecDispatcherException;
 
@@ -384,7 +383,12 @@ public abstract class AbstractJarsignerMojo extends AbstractMojo {
         }
 
         String commandLineInfo = commandLine.toString();
-        commandLineInfo = StringUtils.replace(commandLineInfo, this.storepass, "'*****'");
+        commandLineInfo = commandLineInfo == null
+                        || commandLineInfo.isEmpty()
+                        || this.storepass == null
+                        || this.storepass.isEmpty()
+                ? commandLineInfo
+                : commandLineInfo.replace(this.storepass, "'*****'");
         return commandLineInfo;
     }
 
@@ -510,12 +514,14 @@ public abstract class AbstractJarsignerMojo extends AbstractMojo {
         }
 
         if (!fileEncodingSeen) {
-            additionalArguments.add("-J-Dfile.encoding=" + ReaderFactory.FILE_ENCODING);
+            additionalArguments.add(
+                    "-J-Dfile.encoding=" + Charset.defaultCharset().displayName());
         }
 
         // Adds proxy information.
         Proxy activeProxy = getActiveProxy();
-        if (activeProxy != null && StringUtils.isNotEmpty(activeProxy.getHost())) {
+        if (activeProxy != null
+                && (activeProxy.getHost() != null && !activeProxy.getHost().isEmpty())) {
             additionalArguments.add("-J-Dhttp.proxyHost=" + activeProxy.getHost());
             additionalArguments.add("-J-Dhttps.proxyHost=" + activeProxy.getHost());
             additionalArguments.add("-J-Dftp.proxyHost=" + activeProxy.getHost());
@@ -526,16 +532,17 @@ public abstract class AbstractJarsignerMojo extends AbstractMojo {
                 additionalArguments.add("-J-Dftp.proxyPort=" + activeProxy.getPort());
             }
 
-            if (StringUtils.isNotEmpty(activeProxy.getNonProxyHosts())) {
-                additionalArguments.add("-J-Dhttp.nonProxyHosts=" + activeProxy.getNonProxyHosts());
-                additionalArguments.add("-J-Dftp.nonProxyHosts=" + activeProxy.getNonProxyHosts());
+            if (activeProxy.getNonProxyHosts() != null
+                    && !activeProxy.getNonProxyHosts().isEmpty()) {
+                additionalArguments.add("-J-Dhttp.nonProxyHosts=\"" + activeProxy.getNonProxyHosts() + "\"");
+                additionalArguments.add("-J-Dftp.nonProxyHosts=\"" + activeProxy.getNonProxyHosts() + "\"");
             }
         }
 
         request.setArguments(
-                !additionalArguments.isEmpty()
-                        ? additionalArguments.toArray(new String[additionalArguments.size()])
-                        : null);
+                additionalArguments.isEmpty()
+                        ? null
+                        : additionalArguments.toArray(new String[additionalArguments.size()]));
 
         // Special handling for passwords through the Maven Security Dispatcher
         request.setStorepass(decrypt(storepass));

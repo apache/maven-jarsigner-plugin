@@ -41,7 +41,6 @@ import org.apache.maven.shared.jarsigner.JarSigner;
 import org.apache.maven.shared.jarsigner.JarSignerRequest;
 import org.apache.maven.shared.jarsigner.JarSignerSignRequest;
 import org.apache.maven.shared.jarsigner.JarSignerUtil;
-import org.apache.maven.shared.utils.StringUtils;
 import org.apache.maven.shared.utils.cli.Commandline;
 import org.apache.maven.shared.utils.cli.javatool.JavaToolException;
 import org.apache.maven.shared.utils.cli.javatool.JavaToolResult;
@@ -248,7 +247,12 @@ public class JarsignerSignMojo extends AbstractJarsignerMojo {
         String commandLineInfo = commandLine != null ? commandLine.toString() : null;
 
         if (commandLineInfo != null) {
-            commandLineInfo = StringUtils.replace(commandLineInfo, this.keypass, "'*****'");
+            commandLineInfo = commandLineInfo == null
+                            || commandLineInfo.isEmpty()
+                            || this.keypass == null
+                            || this.keypass.isEmpty()
+                    ? commandLineInfo
+                    : commandLineInfo.replace(this.keypass, "'*****'");
         }
 
         return commandLineInfo;
