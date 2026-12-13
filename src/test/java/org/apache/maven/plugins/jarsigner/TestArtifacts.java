@@ -19,7 +19,6 @@
 package org.apache.maven.plugins.jarsigner;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.zip.ZipEntry;
@@ -72,7 +71,7 @@ class TestArtifacts {
 
     /** Create a dummy JAR/ZIP file, enough to pass ZipInputStream.getNextEntry() */
     static File createDummyZipFile(File zipFile) throws IOException {
-        try (ZipOutputStream zipOutputStream = new ZipOutputStream(new FileOutputStream(zipFile))) {
+        try (ZipOutputStream zipOutputStream = new ZipOutputStream(Files.newOutputStream(zipFile.toPath()))) {
             ZipEntry entry = new ZipEntry("dummy-entry.txt");
             zipOutputStream.putNextEntry(entry);
         }
@@ -81,7 +80,7 @@ class TestArtifacts {
 
     /** Create a dummy signed JAR, enough to pass JarSignerUtil.isArchiveSigned() */
     static File createDummySignedJarFile(File jarFile) throws IOException {
-        try (ZipOutputStream zipOutputStream = new ZipOutputStream(new FileOutputStream(jarFile))) {
+        try (ZipOutputStream zipOutputStream = new ZipOutputStream(Files.newOutputStream(jarFile.toPath()))) {
             ZipEntry entry = new ZipEntry("dummy-entry.txt");
             zipOutputStream.putNextEntry(entry);
             zipOutputStream.putNextEntry(new ZipEntry("META-INF/dummy.RSA"));
