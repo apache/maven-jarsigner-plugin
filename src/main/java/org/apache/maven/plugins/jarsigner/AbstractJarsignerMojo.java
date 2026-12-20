@@ -534,8 +534,8 @@ public abstract class AbstractJarsignerMojo extends AbstractMojo {
 
             if (activeProxy.getNonProxyHosts() != null
                     && !activeProxy.getNonProxyHosts().isEmpty()) {
-                additionalArguments.add("-J-Dhttp.nonProxyHosts=\"" + activeProxy.getNonProxyHosts() + "\"");
-                additionalArguments.add("-J-Dftp.nonProxyHosts=\"" + activeProxy.getNonProxyHosts() + "\"");
+                additionalArguments.add("-J-Dhttp.nonProxyHosts=" + activeProxy.getNonProxyHosts());
+                additionalArguments.add("-J-Dftp.nonProxyHosts=" + activeProxy.getNonProxyHosts());
             }
         }
 

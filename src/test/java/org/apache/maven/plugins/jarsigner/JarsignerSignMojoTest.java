@@ -405,7 +405,10 @@ public class JarsignerSignMojoTest {
         List<String> arguments = Arrays.asList(requestArgument.getValue().getArguments());
         assertTrue(arguments.contains("-J-Dhttp.proxyHost=proxy.example.com"), arguments.toString());
         assertTrue(arguments.contains("-J-Dhttps.proxyPort=3128"), arguments.toString());
-        assertTrue(arguments.contains("-J-Dhttp.nonProxyHosts=\"localhost|*.example.org\""), arguments.toString());
+        assertTrue(arguments.contains("-J-Dhttp.nonProxyHosts=localhost|*.example.org"), arguments.toString());
+        assertTrue(arguments.contains("-J-Dftp.nonProxyHosts=localhost|*.example.org"), arguments.toString());
+        assertFalse(arguments.contains("-J-Dhttp.nonProxyHosts=\"localhost|*.example.org\""), arguments.toString());
+        assertFalse(arguments.contains("-J-Dftp.nonProxyHosts=\"localhost|*.example.org\""), arguments.toString());
     }
 
     /** Make sure the Mojo correctly invokes the SecDispatcher for decryption of passwords */
@@ -425,43 +428,6 @@ public class JarsignerSignMojoTest {
 
         verify(jarSigner).execute(argThat(RequestMatchers.hasKeypass("mykeypass")));
         verify(jarSigner).execute(argThat(RequestMatchers.hasStorepass("mystorepass")));
-    }
-
-    /** nonProxyHosts value must not include literal quote characters (issue #147) */
-    @Test
-    public void testNonProxyHostsNoQuotes() throws Exception {
-        Artifact mainArtifact = TestArtifacts.createJarArtifact(projectDir, "my-project.jar");
-        when(project.getArtifact()).thenReturn(mainArtifact);
-        when(jarSigner.execute(any(JarSignerSignRequest.class))).thenReturn(RESULT_OK);
-
-        Proxy proxy = new Proxy();
-        proxy.setActive(true);
-        proxy.setHost("proxy.example.com");
-        proxy.setPort(8080);
-        proxy.setNonProxyHosts("localhost|*.example.com");
-        proxy.setProtocol("http");
-
-        Settings settings = new Settings();
-        settings.addProxy(proxy);
-
-        // Set the 'settings' field on the mojo via reflection
-        JarsignerSignMojo mojo = mojoTestCreator.configure(configuration);
-        java.lang.reflect.Field settingsField = AbstractJarsignerMojo.class.getDeclaredField("settings");
-        settingsField.setAccessible(true);
-        settingsField.set(mojo, settings);
-
-        mojo.execute();
-
-        ArgumentCaptor<JarSignerSignRequest> requestArgument = ArgumentCaptor.forClass(JarSignerSignRequest.class);
-        verify(jarSigner).execute(requestArgument.capture());
-        JarSignerSignRequest request = requestArgument.getValue();
-
-        // nonProxyHosts must appear without surrounding literal quotes
-        assertTrue(Arrays.asList(request.getArguments()).contains("-J-Dhttp.nonProxyHosts=localhost|*.example.com"));
-        assertTrue(Arrays.asList(request.getArguments()).contains("-J-Dftp.nonProxyHosts=localhost|*.example.com"));
-        // Make sure the literal-quote version is NOT present
-        assertFalse(
-                Arrays.asList(request.getArguments()).contains("-J-Dhttp.nonProxyHosts=\"localhost|*.example.com\""));
     }
 
     /** Make sure that a customer file encoding to jarsigner can be set and that it does not get duplicated */
