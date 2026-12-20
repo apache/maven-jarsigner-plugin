@@ -457,12 +457,11 @@ public class JarsignerSignMojoTest {
         JarSignerSignRequest request = requestArgument.getValue();
 
         // nonProxyHosts must appear without surrounding literal quotes
-        assertThat(Arrays.asList(request.getArguments()), hasItem("-J-Dhttp.nonProxyHosts=localhost|*.example.com"));
-        assertThat(Arrays.asList(request.getArguments()), hasItem("-J-Dftp.nonProxyHosts=localhost|*.example.com"));
+        assertTrue(Arrays.asList(request.getArguments()).contains("-J-Dhttp.nonProxyHosts=localhost|*.example.com"));
+        assertTrue(Arrays.asList(request.getArguments()).contains("-J-Dftp.nonProxyHosts=localhost|*.example.com"));
         // Make sure the literal-quote version is NOT present
-        assertThat(
-                Arrays.asList(request.getArguments()),
-                not(hasItem("-J-Dhttp.nonProxyHosts=\"localhost|*.example.com\"")));
+        assertFalse(
+                Arrays.asList(request.getArguments()).contains("-J-Dhttp.nonProxyHosts=\"localhost|*.example.com\""));
     }
 
     /** Make sure that a customer file encoding to jarsigner can be set and that it does not get duplicated */
