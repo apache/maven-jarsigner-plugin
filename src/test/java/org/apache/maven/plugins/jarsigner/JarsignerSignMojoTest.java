@@ -405,7 +405,10 @@ public class JarsignerSignMojoTest {
         List<String> arguments = Arrays.asList(requestArgument.getValue().getArguments());
         assertTrue(arguments.contains("-J-Dhttp.proxyHost=proxy.example.com"), arguments.toString());
         assertTrue(arguments.contains("-J-Dhttps.proxyPort=3128"), arguments.toString());
-        assertTrue(arguments.contains("-J-Dhttp.nonProxyHosts=\"localhost|*.example.org\""), arguments.toString());
+        assertTrue(arguments.contains("-J-Dhttp.nonProxyHosts=localhost|*.example.org"), arguments.toString());
+        assertTrue(arguments.contains("-J-Dftp.nonProxyHosts=localhost|*.example.org"), arguments.toString());
+        assertFalse(arguments.contains("-J-Dhttp.nonProxyHosts=\"localhost|*.example.org\""), arguments.toString());
+        assertFalse(arguments.contains("-J-Dftp.nonProxyHosts=\"localhost|*.example.org\""), arguments.toString());
     }
 
     /** Make sure the Mojo correctly invokes the SecDispatcher for decryption of passwords */
