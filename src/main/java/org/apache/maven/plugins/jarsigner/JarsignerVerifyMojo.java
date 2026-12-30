@@ -23,6 +23,8 @@ import javax.inject.Named;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
@@ -62,6 +64,37 @@ public class JarsignerVerifyMojo extends AbstractJarsignerMojo {
      **/
     @Parameter(property = "jarsigner.errorWhenNotSigned", defaultValue = "false")
     private boolean errorWhenNotSigned;
+
+    /**
+     * Stop at the first verification failure. When false, verify all archives and
+     * fail the goal after reporting their failures.
+     *
+     * @since 3.2.0
+     */
+    @Parameter(property = "jarsigner.failFast", defaultValue = "true")
+    private boolean failFast = true;
+
+    @Override
+    protected void processArchives(List<File> archives) throws MojoExecutionException {
+        if (failFast) {
+            super.processArchives(archives);
+            return;
+        }
+
+        List<MojoExecutionException> failures = new ArrayList<>();
+        for (File archive : archives) {
+            try {
+                processArchive(archive);
+            } catch (MojoExecutionException e) {
+                failures.add(e);
+                getLog().error("Verification failed for " + archive, e);
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new MojoExecutionException(
+                    "Verification failed for " + failures.size() + " archive(s)", failures.get(0));
+        }
+    }
 
     @Inject
     public JarsignerVerifyMojo(

@@ -44,6 +44,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -156,6 +157,25 @@ public class JarsignerVerifyMojoTest {
 
         MojoExecutionException mojoException = assertThrows(MojoExecutionException.class, mojo::execute);
         assertTrue(mojoException.getMessage().contains(mainArtifact.getFile().getPath()));
+    }
+
+    @Test
+    public void testVerifyAllArchivesWhenFailFastDisabled() throws Exception {
+        File archiveDirectory = new File(dummyMavenProjectDir, "archives");
+        archiveDirectory.mkdir();
+        TestArtifacts.createDummyZipFile(new File(archiveDirectory, "first.jar"));
+        TestArtifacts.createDummyZipFile(new File(archiveDirectory, "second.jar"));
+        when(jarSigner.execute(any(JarSignerVerifyRequest.class))).thenReturn(RESULT_ERROR);
+        configuration.put("archiveDirectory", archiveDirectory.getPath());
+        configuration.put("includes", "*.jar");
+        configuration.put("processMainArtifact", "false");
+        configuration.put("failFast", "false");
+
+        JarsignerVerifyMojo mojo = mojoTestCreator.configure(configuration);
+        MojoExecutionException failure = assertThrows(MojoExecutionException.class, mojo::execute);
+
+        assertTrue(failure.getMessage().contains("2 archive(s)"));
+        verify(jarSigner, times(2)).execute(any(JarSignerVerifyRequest.class));
     }
 
     /** Archive directory with includes filter processes only matching files. */
