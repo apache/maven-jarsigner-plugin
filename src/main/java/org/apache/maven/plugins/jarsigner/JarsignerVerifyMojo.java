@@ -90,22 +90,19 @@ public class JarsignerVerifyMojo extends AbstractJarsignerMojo {
     protected void preProcessArchive(File archive) throws MojoExecutionException {
         super.preProcessArchive(archive);
 
-        if (errorWhenNotSigned) {
+        boolean archiveSigned;
+        try {
+            archiveSigned = JarSignerUtil.isArchiveSigned(archive);
+        } catch (IOException e) {
+            throw new MojoExecutionException(
+                    "Failed to check if archive " + archive + " is signed: " + e.getMessage(), e);
+        }
 
-            // check archive if signed
-            boolean archiveSigned;
-            try {
-                archiveSigned = JarSignerUtil.isArchiveSigned(archive);
-            } catch (IOException e) {
-                throw new MojoExecutionException(
-                        "Failed to check if archive " + archive + " is signed: " + e.getMessage(), e);
-            }
-
-            if (!archiveSigned) {
-
-                // fails, archive must be signed
+        if (!archiveSigned) {
+            if (errorWhenNotSigned) {
                 throw new MojoExecutionException(getMessage("archiveNotSigned", archive));
             }
+            getLog().warn(getMessage("archiveNotSigned", archive));
         }
     }
 
