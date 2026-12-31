@@ -42,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -126,6 +127,18 @@ public class JarsignerVerifyMojoTest {
         assertTrue(mojoException
                 .getMessage()
                 .contains(RESULT_ERROR.getCommandline().toString()));
+    }
+
+    @Test
+    public void testWarnForUnsignedArchiveByDefault() throws Exception {
+        Artifact artifact = TestArtifacts.createJarArtifact(dummyMavenProjectDir, "unsigned.jar");
+        when(project.getArtifact()).thenReturn(artifact);
+        when(jarSigner.execute(any(JarSignerVerifyRequest.class))).thenReturn(RESULT_OK);
+        JarsignerVerifyMojo mojo = mojoTestCreator.configure(configuration);
+
+        mojo.execute();
+
+        verify(log).warn(contains("unsigned.jar"));
     }
 
     /** When setting errorWhenNotSigned, for file that has existing signing (should not fail) */
